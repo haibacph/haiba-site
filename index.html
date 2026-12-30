@@ -95,11 +95,13 @@ details p{font-size:14px;margin:0 0 10px;opacity:.9}
  <div class="wrap">
   <h2>Be first in line.</h2>
   <p class="sub">Leave your email and we'll tell you when HAIBA opens. No spam, and you can unsubscribe with one click.</p>
+  <p id="done" class="sub" hidden role="status">You're on the list. Thanks for confirming, we'll be in touch when HAIBA opens.</p>
   <p id="soon" class="sub" hidden>Sign-up opens soon. Follow <a href="https://www.instagram.com/haibacph/">@haibacph</a> in the meantime.</p>
   <form id="form" novalidate>
    <div class="row">
     <label for="email" class="sr">Email</label>
-    <input type="email" id="email" name="email" placeholder="your@email.com" autocomplete="email" required>
+    <input type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="sr">
+    <input type="email" id="email" name="EMAIL" placeholder="your@email.com" autocomplete="email" required>
     <button type="submit">Sign up</button>
    </div>
    <label class="consent"><input type="checkbox" id="consent" required><span>Yes, HAIBA may email me about the launch and news. I've read the <a href="#privacy">privacy notice</a>.</span></label>
@@ -126,17 +128,32 @@ details p{font-size:14px;margin:0 0 10px;opacity:.9}
 
 <script>
 {
-  // Set to true once the Brevo form is connected.
-  const SIGNUP_LIVE=false;
-  const f=document.getElementById('form'),m=document.getElementById('msg');
+  const SIGNUP_LIVE=true;
+  const ACTION="https://c0883dca.sibforms.com/serve/MUIFAHV8EzlVtUYN0mbh0O8COPvb5vaD5uc3oi33GPlNtI3YgnYzCajA1s02y_rnq3VeEfeY72JrUw2zR608xfdVqoQEGQmVSR__Wu4gY5ODGy55KqakZCU1v5uv4LRsX1ncuBJOnGUat0QjhWvUxDPiKMCHw6H7Ibre9BqW_qbi6NkCSbHITtYhgNbqHbOrYsrW5vETViudp6_BZw==";
+  const f=document.getElementById('form'),m=document.getElementById('msg'),b=f.querySelector('button');
   if(!SIGNUP_LIVE){f.hidden=true;document.getElementById('soon').hidden=false;}
-  f.addEventListener('submit',e=>{
+  if(location.hash==='#confirmed'){f.hidden=true;document.getElementById('done').hidden=false;document.getElementById('signup').scrollIntoView();}
+  f.addEventListener('submit',async e=>{
     e.preventDefault();
     const em=document.getElementById('email'),c=document.getElementById('consent');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())){m.textContent='Please enter a valid email address.';em.focus();return}
     if(!c.checked){m.textContent='Please tick the box so we may email you.';c.focus();return}
-    m.textContent='Looks good. In the live version, you would now get an email to confirm your sign-up.';
-    f.reset();
+    const data=new FormData(f);data.set('EMAIL',em.value.trim());data.append('locale','en');
+    b.disabled=true;m.textContent='Sending…';
+    try{
+      try{
+        const r=await fetch(ACTION+'?isAjax=1',{method:'POST',body:data});
+        const j=await r.json().catch(()=>({}));
+        if(j.success===false)throw new Error('rejected');
+      }catch(err){
+        if(err.message==='rejected')throw err;
+        await fetch(ACTION,{method:'POST',body:data,mode:'no-cors'});
+      }
+      m.textContent='Almost there: check your inbox and click the link to confirm your sign-up.';
+      f.reset();
+    }catch(err){
+      m.textContent='Something went wrong. Please try again, or email hello@haibacph.dk.';
+    }finally{b.disabled=false}
   });
 }
 </script>
